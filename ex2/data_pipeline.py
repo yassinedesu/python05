@@ -11,7 +11,8 @@ import typing
 
 
 class DataProcessor(ABC):
-    """Base class for all data processors. Stores items as (rank, string) tuples in FIFO order."""
+    """Base class for all data processors.
+     Stores items as (rank, string) tuples in FIFO order."""
 
     def __init__(self) -> None:
         self._storage: list[tuple[int, str]] = []
@@ -28,7 +29,8 @@ class DataProcessor(ABC):
         ...
 
     def output(self) -> tuple[int, str]:
-        """Remove and return the oldest stored item as (rank, string). Raises IndexError if empty."""
+        """Remove and return the oldest stored item as (rank, string).
+         Raises IndexError if empty."""
         if not self._storage:
             raise IndexError("No data available in processor")
         return self._storage.pop(0)
@@ -50,7 +52,8 @@ class NumericProcessor(DataProcessor):
     """Handles int, float, and lists of both. Booleans are rejected."""
 
     def validate(self, data: Any) -> bool:
-        """Return True for a number or a non-empty list of numbers (no booleans)."""
+        """Return True for a number or a non-empty
+         list of numbers (no booleans)."""
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
         if isinstance(data, list) and len(data) > 0:
@@ -61,10 +64,12 @@ class NumericProcessor(DataProcessor):
         return False
 
     def ingest(self, data: Union[int, float, list[Union[int, float]]]) -> None:
-        """Store each number as a string entry. Raises TypeError on invalid input."""
+        """Store each number as a string entry.
+         Raises TypeError on invalid input."""
         if not self.validate(data):
             raise TypeError("Improper numeric data")
-        items: list[Union[int, float]] = data if isinstance(data, list) else [data]
+        items: list[Union[int, float]] = (
+            data if isinstance(data, list) else [data])
         for item in items:
             self._storage.append((self._counter, str(item)))
             self._counter += 1
@@ -85,7 +90,9 @@ class TextProcessor(DataProcessor):
         return False
 
     def ingest(self, data: Union[str, list[str]]) -> None:
-        """Store each string individually. Raises TypeError on invalid input."""
+        """
+        Store each string individually. Raises TypeError on invalid input.
+        """
         if not self.validate(data):
             raise TypeError("Improper text data")
         items: list[str] = data if isinstance(data, list) else [data]
@@ -98,10 +105,12 @@ class TextProcessor(DataProcessor):
 
 
 class LogProcessor(DataProcessor):
-    """Handles dict[str, str] and lists thereof. Formats entries as 'LEVEL: message'."""
+    """Handles dict[str, str] and lists thereof.
+     Formats entries as 'LEVEL: message'."""
 
     def validate(self, data: Any) -> bool:
-        """Return True for a string-keyed/valued dict or a non-empty list of such dicts."""
+        """Return True for a string-keyed/valued
+         dict or a non-empty list of such dicts."""
 
         def _is_log_dict(d: Any) -> bool:
             return (
@@ -116,11 +125,14 @@ class LogProcessor(DataProcessor):
             return all(_is_log_dict(item) for item in data)
         return False
 
-    def ingest(self, data: Union[dict[str, str], list[dict[str, str]]]) -> None:
-        """Format each log entry as 'LEVEL: message' and store it. Raises TypeError on invalid input."""
+    def ingest(
+            self, data: Union[dict[str, str], list[dict[str, str]]]) -> None:
+        """Format each log entry as 'LEVEL: message' and store it.
+         Raises TypeError on invalid input."""
         if not self.validate(data):
             raise TypeError("Improper log data")
-        items: list[dict[str, str]] = data if isinstance(data, list) else [data]
+        items: list[dict[str, str]] = (
+            data if isinstance(data, list) else [data])
         for entry in items:
             level = entry.get("log_level", "UNKNOWN")
             message = entry.get("log_message", "")
@@ -132,10 +144,13 @@ class LogProcessor(DataProcessor):
 
 
 class ExportPlugin(typing.Protocol):
-    """Protocol that any export plugin must satisfy — no inheritance required (duck typing)."""
+    """Protocol that any export plugin must satisfy —
+     no inheritance required (duck typing)."""
 
     def process_output(self, data: list[tuple[int, str]]) -> None:
-        """Export a list of (rank, value) tuples in a plugin-specific format."""
+        """
+        Export a list of (rank, value) tuples in a plugin-specific format.
+        """
         ...
 
 
@@ -164,7 +179,8 @@ class JSONExportPlugin:
 
 
 class DataStream:
-    """Routes incoming data to registered processors and exports results through plugins."""
+    """Routes incoming data to registered processors
+     and exports results through plugins."""
 
     def __init__(self) -> None:
         self._processors: list[DataProcessor] = []
@@ -184,11 +200,13 @@ class DataStream:
                     routed = True
                     break
             if not routed:
-                print(f"DataStream error - Can't process element in stream: {item}")
+                print("DataStream error - ", end=None)
+                print(f"Can't process element in stream: {item}")
 
     def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
-        """Consume up to nb items from each processor and export them through the plugin.
-        Each processor's batch is exported independently — one plugin call per processor.
+        """Consume up to nb items from each processor and
+         export them through the plugin. Each processor's
+         batch is exported independently — one plugin call per processor.
         """
         for proc in self._processors:
             collected: list[tuple[int, str]] = []
@@ -201,7 +219,8 @@ class DataStream:
                 plugin.process_output(collected)
 
     def print_processors_stats(self) -> None:
-        """Print total processed and remaining items for every registered processor."""
+        """Print total processed and remaining items
+         for every registered processor."""
         print("== DataStream statistics ==")
         if not self._processors:
             print("No processor found, no data")
@@ -233,8 +252,10 @@ if __name__ == "__main__":
         "Hello world",
         [3.14, -1, 2.71],
         [
-            {"log_level": "WARNING", "log_message": "Telnet access! Use ssh instead"},
-            {"log_level": "INFO", "log_message": "User wil is connected"},
+            {"log_level": "WARNING",
+             "log_message": "Telnet access! Use ssh instead"},
+            {"log_level": "INFO",
+             "log_message": "User wil is connected"},
         ],
         42,
         ["Hi", "five"],
@@ -252,8 +273,10 @@ if __name__ == "__main__":
         21,
         ["I love AI", "LLMs are wonderful", "Stay healthy"],
         [
-            {"log_level": "ERROR", "log_message": "500 server crash"},
-            {"log_level": "NOTICE", "log_message": "Certificate expires in 10 days"},
+            {"log_level": "ERROR",
+             "log_message": "500 server crash"},
+            {"log_level": "NOTICE",
+             "log_message": "Certificate expires in 10 days"},
         ],
         [32, 42, 64, 84, 128, 168],
         "World hello",
